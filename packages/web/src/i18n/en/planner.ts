@@ -41,6 +41,7 @@ export const PLANNER_EN = {
   skipLastHint:
     "For a rest step at the end of the loop that would otherwise run straight into the cool-down.",
   duration: "Duration",
+  cadence: "Cadence (rpm)",
   minutes: "min",
   seconds: "s",
   power: "Power",

@@ -179,3 +179,12 @@ describe("assertAutoCdaConfig", () => {
     expect(falls(needed)).toBe(false);
   });
 });
+
+test("a hard switch requires a finite speed threshold", () => {
+  expect(() =>
+    assertAutoCdaConfig({
+      steps: [{ position: "hoods", upToMps: Infinity }, { position: "drops" }],
+      blendBandMps: 0,
+    }),
+  ).toThrow();
+});

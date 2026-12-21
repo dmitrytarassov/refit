@@ -1,7 +1,8 @@
-import { expandBlocks } from "./expand-blocks";
-import { repeatSeconds } from "./repeat-seconds";
+import { repeatSeconds, sumRepeat } from "./repeat-seconds";
+import { sumMeasures } from "./sum-measures";
 
 import type { WorkoutBlock } from "../types/repeat-block";
+import type { WorkoutStep } from "../types/workout-step";
 
 export function workoutSeconds(blocks: WorkoutBlock[]): number {
   return blocks.reduce(
@@ -11,19 +12,19 @@ export function workoutSeconds(blocks: WorkoutBlock[]): number {
   );
 }
 
-/**
- * Planned TSS over the unrolled timeline: sec · IF² / 36 per step, where IF
- * is the target as a fraction of FTP. A ramp integrates IF² over its linear
- * slope — (a² + ab + b²) / 3; free ride adds nothing.
- */
 export function workoutTss(blocks: WorkoutBlock[]): number {
-  return expandBlocks(blocks).reduce((sum, step) => {
+  const load = (step: WorkoutStep): number => {
     if (step.kind === "free") {
-      return sum;
+      return 0;
     }
-    const a = step.from;
-    const b = step.kind === "ramp" ? step.to : step.from;
-    const meanSquare = (a * a + a * b + b * b) / 3;
-    return sum + (step.seconds * meanSquare) / 36;
-  }, 0);
+    const { from: a, to: b, seconds } = step;
+    return step.kind === "ramp"
+      ? (seconds * (a * a + a * b + b * b)) / 3
+      : seconds * a * a;
+  };
+  const total = sumMeasures(blocks, (block) =>
+    block.kind === "repeat" ? sumRepeat(block, load) : load(block),
+  );
+  // Remove floating-point noise at half points before the UI rounds the total.
+  return Number((total / 36).toPrecision(15));
 }

@@ -25,7 +25,12 @@ The output is written next to the input file as `<name>.out.fit`. The CLI is the
 | `--tires` | `road` \| `endurance` \| `gravel` \| `mtb` | `road` | tire type (Crr multiplier) |
 | `--pressure` | `high` \| `medium` \| `low` | `high` | pressure (Crr multiplier) |
 
-The mass/CdA/Crr flags only make sense together with `--power`.
+The CLI uses the mass, CdA and Crr flags with `--power`.
+Supply a positive number for each bike mass, rider mass and bottle volume. Gear mass can also be zero.
+A missing mass value stops the calculation.
+
+The CLI reports the power in the output records. With `--power`, estimates replace sensor values wherever the model can calculate power.
+ReFit computes the [lap and session summaries](fit-format.md#file-modification-principles) separately.
 
 ## Examples
 
@@ -48,12 +53,12 @@ bun run cli ride.fit --smooth --power --bike-mass 9.5 --rider-mass 75 --cda hood
 ```
 ride.fit -> ride.out.fit
 Records: 5548, with GPS: 3670
-Rejected: 384 (speed-gate: 267, hampel: 117, kalman: 0)
-Accepted: 3286
-Power: avg 140 W, NP 180 W, max 735 W
+Rejected: 382 (speed-gate: 265, hampel: 117, kalman: 0)
+Accepted: 3288
+Power: avg 140 W, NP 182 W, max 735 W
 ```
 
-- `Records` — total records / of them, with GPS coordinates;
+- `Records` gives the total number of records and the number with valid GPS coordinates and timestamps.
 - `Rejected` — rejected per pipeline stage (see [track-cleaning.md](track-cleaning.md));
 - `Accepted` — points left with coordinates;
 - `Power` — power summary, if `--power` was requested (see [power-estimation.md](power-estimation.md)).

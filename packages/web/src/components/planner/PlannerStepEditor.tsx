@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { PlannerCadenceField } from "./PlannerCadenceField";
 import { PlannerDurationField } from "./PlannerDurationField";
 import { PlannerPowerField } from "./PlannerPowerField";
 import "./PlannerStepEditor.css";
@@ -78,6 +79,11 @@ export function PlannerStepEditor({
             />
           </>
         )}
+        <PlannerCadenceField
+          key={`cadence-${key}`}
+          cadence={step.cadence}
+          onChange={(cadence) => onChange(stepRef, { cadence })}
+        />
         <label className="planner-step-note">
           <span>{t.planner.note}</span>
           <input

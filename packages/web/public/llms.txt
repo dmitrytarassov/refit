@@ -19,7 +19,7 @@ Key facts:
 - Power model: P = (F_gravity + F_rolling + F_aero + F_inertia) · v / η with
   η = 0.975; device speed is Hampel-filtered first; accuracy ±10–15% on a calm
   solo ride (wind and drafting are invisible to the model).
-- Metrics: Normalized Power (Coggan), FTP estimated as a lower bound
+- Metrics: Normalized Power (Coggan), FTP from the power curve
   (max of 0.95·P₂₀, Monod Critical Power, best hour) with a manual override in
   Settings, TSS, Coggan power zones.
 - Source: https://github.com/dmitrytarassov/refit (MIT license).
@@ -35,7 +35,7 @@ Key facts:
 - [FIT format](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/fit-format.md): how .fit files are read and written back
 - [Track cleaning](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/track-cleaning.md): the three filters, parameters, results
 - [Power estimation](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/power-estimation.md): the physics model, CdA/Crr tables, accuracy
-- [FTP estimation](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/ftp-estimation.md): lower-bound estimate and the manual override
+- [FTP estimation](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/ftp-estimation.md): ride estimate and the manual override
 - [History storage](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/history-storage.md): IndexedDB schema and flows
 - [Workout planner](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/workout-planner.md): workout model, the step chart, planned TSS
 - [Theme](https://raw.githubusercontent.com/dmitrytarassov/refit/main/docs/theme.md): the "Ink and brass" UI palette

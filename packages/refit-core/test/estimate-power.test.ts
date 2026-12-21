@@ -108,3 +108,55 @@ describe("estimatePower", () => {
     );
   });
 });
+
+test("the speed and slope filters do not cross a pause", () => {
+  const ride = makeRide({ n: 10, speedMps: 10 });
+  const start = {
+    ...ride[0],
+    speed: 4,
+    grade: undefined,
+    enhancedAltitude: 50,
+  };
+  const rest = ride.slice(1).map((r) => ({
+    ...r,
+    timestamp: new Date(Number(r.timestamp) + 60000),
+    grade: undefined,
+  }));
+  expect(estimatePower([start, ...rest], CFG)).toEqual([
+    ...estimatePower([start], CFG),
+    ...estimatePower(rest, CFG),
+  ]);
+});
+
+test("the model ignores invalid measurements and uses available alternatives", () => {
+  const ride = makeRide({ n: 10, speedMps: 10 });
+  const invalid = ride.map((r) => ({
+    ...r,
+    enhancedSpeed: NaN,
+    grade: NaN,
+    enhancedAltitude: Infinity,
+    altitude: 100,
+  }));
+  expect(estimatePower(invalid, CFG)).toEqual(estimatePower(ride, CFG));
+  expect(estimatePower([{ speed: Infinity }, { speed: -3 }], CFG)).toEqual([
+    undefined,
+    undefined,
+  ]);
+});
+
+test("the power model rejects invalid physical parameters", () => {
+  const ride = makeRide({ n: 1, speedMps: 10 });
+  for (const invalid of [
+    { drivetrainEfficiency: 0 },
+    { drivetrainEfficiency: 1.1 },
+    { cda: NaN },
+    { cda: -1 },
+    { cda: Infinity },
+    { mass: { ...CFG.mass, gearKg: -1 } },
+    { mass: { ...CFG.mass, riderKg: 0 } },
+    { mass: { ...CFG.mass, bikeKg: Infinity } },
+    { mass: { ...CFG.mass, bottlesMl: [-100] } },
+  ]) {
+    expect(() => estimatePower(ride, { ...CFG, ...invalid })).toThrow();
+  }
+});

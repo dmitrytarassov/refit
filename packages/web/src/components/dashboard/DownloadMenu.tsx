@@ -67,12 +67,7 @@ export function DownloadMenu({
               {t.dashboard.download.sensorNote}
             </p>
           )}
-          <button
-            type="button"
-            className="download-menu-save"
-            onClick={save}
-            disabled={!coordinates && !power}
-          >
+          <button type="button" className="download-menu-save" onClick={save}>
             {t.dashboard.download.save}
           </button>
         </div>

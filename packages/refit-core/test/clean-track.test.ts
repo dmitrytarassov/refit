@@ -45,6 +45,40 @@ describe("cleanTrack", () => {
     expect(verdicts.get(301)?.status).toBe("accepted");
   });
 
+  test("recovers the track when the first fix is an isolated outlier", () => {
+    const ride = makeRide({ n: 600, speedMps: 8 });
+    const expected = cleanTrack(ride.slice(1));
+    const records = [
+      {},
+      { ...ride[0], positionLat: 0, positionLong: 0 },
+      {},
+      ...ride.slice(1),
+    ];
+    const { verdicts, report } = cleanTrack(records);
+    expect(report.withGps).toBe(600);
+    expect(report.accepted).toBe(599);
+    expect(report.rejectedBy["speed-gate"]).toBe(1);
+    expect(verdicts.get(1)?.rejectedBy).toBe("speed-gate");
+    expect(verdicts.has(2)).toBe(false);
+    for (const [index, verdict] of expected.verdicts) {
+      expect(verdicts.get(index + 3)).toEqual(verdict);
+    }
+  });
+
+  test("keeps the first fix when the next two fixes form a distant cluster", () => {
+    const ride = makeRide({ n: 600, speedMps: 8 });
+    for (const i of [1, 2]) {
+      ride[i].positionLat = 0;
+      ride[i].positionLong = 0;
+    }
+    const { verdicts, report } = cleanTrack(ride);
+    expect(report.accepted).toBe(598);
+    expect(verdicts.get(0)?.status).toBe("accepted");
+    expect(verdicts.get(1)?.rejectedBy).toBe("speed-gate");
+    expect(verdicts.get(2)?.rejectedBy).toBe("speed-gate");
+    expect(verdicts.get(3)?.status).toBe("accepted");
+  });
+
   test("rejects a 100 m jump by Hampel when the speed gate is off", () => {
     const ride = shiftPoint(makeRide({ n: 600, speedMps: 8 }), 300, 100);
     const { verdicts, report } = cleanTrack(ride, {

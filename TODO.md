@@ -18,11 +18,13 @@
 
 - [x] Cut the bundle with code splitting (2026-08-04): entry ~254 KB (82 KB gzip) instead of ~1043 KB in one chunk. Garmin SDK — dynamic `import()` in `decodeActivity` / `useEnhanceDownload` (chunk loads after file selection); recharts and all the cards — `React.lazy(ActivityDashboard)` on the ready branch of `DashboardPanel`.
 
-## Metrics (FTP: manual value from Settings wins, otherwise estimated from the recording as a lower bound — see docs/ftp-estimation.md; manual FTP done 2026-08-05)
+## Metrics
 
-- [x] Intensity Factor — back as a tile on the Power tab (2026-08-05), computed as NP / estimated FTP in `PowerTab`.
-- [x] TSS — computed (`useTSS` on top of the estimated FTP); since FTP is a lower bound, TSS is an upper estimate.
-- [x] Power Zones — panel is live (`usePowerZones`): Coggan zones from the estimated FTP, % of time in each zone.
+The app uses manual FTP when available. Otherwise it uses the [ride estimate](docs/ftp-estimation.md).
+
+- [x] Intensity Factor — the Power tab shows NP / FTP.
+- [x] TSS — the app uses timer time, NP and FTP.
+- [x] Power Zones — the panel shows the percentage of eligible time in each zone.
 - [ ] Power Curve: the "Your Best" line — comparison against best efforts from past rides; requires history storage (localStorage/IndexedDB, ~30 numbers per ride, max aggregation), will land together with History. The "This Ride" curve is already done.
 - [ ] Training Load — will fill in after TSS/IF (+ calories from the device's session mesg, if present). The mock card was removed from the UI on 2026-08-17 (replaced by the Speed chart in Overview and Performance); `TrainingLoadCard` stays in `components/bottom/`, bring it back when implemented.
 

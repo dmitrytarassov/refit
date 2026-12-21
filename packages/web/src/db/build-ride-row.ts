@@ -1,4 +1,4 @@
-import { computeTss, estimateFtp, powerCurve } from "refit-core";
+import { computeTss, estimateFtp } from "refit-core";
 
 import type { RideRow } from "./ride-row";
 
@@ -6,28 +6,18 @@ import { downsamplePoints } from "../fit/downsample-points";
 import { routePoints } from "../fit/route-points";
 import type { Activity } from "../types/activity";
 
-export function buildRideRow(
-  activity: Activity,
-  file: ArrayBuffer,
-): Omit<RideRow, "id"> {
-  const session = activity.fit.messages.sessionMesgs?.[0];
-  const stamps = activity.records
-    .map((r) => r.timestamp)
-    .filter((t): t is Date => t != null);
-  const spanSeconds = stamps.length
-    ? (stamps[stamps.length - 1].getTime() - stamps[0].getTime()) / 1000
-    : 0;
-  const durationSec: number = session?.totalElapsedTime ?? spanSeconds;
-  const timerSec: number = session?.totalTimerTime ?? durationSec;
-  const distanceM: number = session?.totalDistance ?? 0;
-
-  const ftp = estimateFtp(powerCurve(activity.records, activity.powers));
+export function buildRideRow(activity: Activity): Omit<RideRow, "id"> {
+  const { durationSec, timerSec, distanceM } = activity.totals;
+  const ftp = estimateFtp(activity.curve);
   const np = activity.powerStats?.normalizedPower;
   return {
     fileName: activity.fileName,
     title: activity.title,
-    createdAt: (stamps[0] ?? new Date()).getTime(),
+    createdAt:
+      activity.records.find((r) => r.timestamp)?.timestamp?.getTime() ??
+      Date.now(),
     durationSec,
+    timerSec,
     distanceM,
     avgPower: activity.powerStats?.avgPower,
     normalizedPower: np,
@@ -38,6 +28,6 @@ export function buildRideRow(
         : undefined,
     settings: activity.settings,
     track: downsamplePoints(routePoints(activity), 200),
-    file,
+    file: activity.file,
   };
 }

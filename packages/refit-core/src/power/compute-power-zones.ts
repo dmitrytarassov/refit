@@ -1,26 +1,27 @@
+import { powerSamples } from "./record-power.js";
 import { COGGAN_ZONE_UPPER_FRACTIONS } from "./zone-bounds.js";
 import type { ZoneTime } from "./zone-time.js";
 
 import type { FitRecord } from "../track/fit-record.js";
+import { isSampleInterval } from "../track/is-sample-interval.js";
 
 export function computePowerZones(
   records: FitRecord[],
   powers: Array<number | undefined>,
   ftp: number,
 ): ZoneTime[] {
+  if (!Number.isFinite(ftp) || ftp <= 0) {
+    return [];
+  }
   const seconds = COGGAN_ZONE_UPPER_FRACTIONS.map(() => 0);
-  for (let i = 0; i < records.length - 1; i++) {
-    const t0 = records[i].timestamp?.getTime();
-    const t1 = records[i + 1].timestamp?.getTime();
-    if (t0 == null || t1 == null) {
-      continue;
-    }
-    const dt = (t1 - t0) / 1000;
-    if (dt <= 0 || dt > 10) {
-      continue;
-    }
-    const power = records[i].power ?? powers[i];
-    if (power == null) {
+  let previous = NaN;
+  let watts: number | undefined;
+  for (const { t, p } of powerSamples(records, powers)) {
+    const dt = t - previous;
+    const power = watts;
+    previous = t;
+    watts = p;
+    if (power == null || !isSampleInterval(dt)) {
       continue;
     }
     const zone = COGGAN_ZONE_UPPER_FRACTIONS.findIndex((f) => power <= f * ftp);

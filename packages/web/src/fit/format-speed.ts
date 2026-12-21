@@ -3,8 +3,8 @@ export function formatSpeed(
   durationSec: number,
   unit = "km/h",
 ): string {
-  if (durationSec <= 0) {
+  if (durationSec <= 0 || distanceM <= 0) {
     return "—";
   }
-  return `${(distanceM / 1000 / (durationSec / 3600)).toFixed(1)} ${unit}`;
+  return `${(Math.round((distanceM / durationSec) * 36) / 10).toFixed(1)} ${unit}`;
 }

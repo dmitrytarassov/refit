@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import { useT } from "../../hooks/use-translation";
+import { editDuration } from "../../planner/edit-step-values";
 
 interface PlannerDurationFieldProps {
   seconds: number;
@@ -16,14 +17,12 @@ export function PlannerDurationField({
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
 
-  const commit = (part: "min" | "sec", raw: string): void => {
-    const value = Math.max(0, Math.floor(Number(raw)));
-    if (Number.isNaN(value)) {
-      return;
-    }
-    const next = part === "min" ? value * 60 + rest : minutes * 60 + value;
-    if (next > 0 && next !== seconds) {
+  const commit = (part: "min" | "sec", input: HTMLInputElement): void => {
+    const next = editDuration(seconds, part, input.valueAsNumber);
+    if (next !== seconds) {
       onChange(next);
+    } else {
+      input.value = String(part === "min" ? minutes : rest);
     }
   };
 
@@ -38,7 +37,7 @@ export function PlannerDurationField({
             step={1}
             key={`min-${minutes}`}
             defaultValue={minutes}
-            onBlur={(event) => commit("min", event.target.value)}
+            onBlur={(event) => commit("min", event.currentTarget)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();
@@ -55,7 +54,7 @@ export function PlannerDurationField({
             step={1}
             key={`sec-${rest}`}
             defaultValue={rest}
-            onBlur={(event) => commit("sec", event.target.value)}
+            onBlur={(event) => commit("sec", event.currentTarget)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();

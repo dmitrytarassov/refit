@@ -1,12 +1,15 @@
 import "./RouteThumb.css";
 import type { ReactElement } from "react";
 
+import { unwrapRoute } from "../../route/unwrap-route";
+
 interface RouteThumbProps {
   track?: Array<[number, number]>;
 }
 
-export function RouteThumb({ track }: RouteThumbProps): ReactElement {
-  if (track == null || track.length < 2) {
+export function RouteThumb({ track: stored }: RouteThumbProps): ReactElement {
+  const track = unwrapRoute(stored ?? []);
+  if (track.length < 2) {
     return <div className="route-thumb is-empty" aria-hidden="true" />;
   }
 

@@ -61,4 +61,40 @@ describe("buildZwo", () => {
     expect(zwo).toContain('<SteadyState Duration="30" Power="0.664"/>');
     expect(zwo).not.toContain("textevent");
   });
+
+  test("exports the cadence bounds and the midpoint for repeated free rides", () => {
+    const zwo = buildZwo("Sprints", [
+      {
+        kind: "steady",
+        seconds: 60,
+        from: 0.6,
+        to: 0.6,
+        cadence: { min: 90, max: 90 },
+      },
+      {
+        kind: "repeat",
+        times: 3,
+        skipLast: false,
+        steps: [
+          {
+            kind: "free",
+            seconds: 16,
+            from: 0.5,
+            to: 0.5,
+            cadence: { min: 110, max: 140 },
+            note: "Accelerate",
+          },
+        ],
+      },
+    ]);
+    expect(zwo).toContain(
+      '<SteadyState Duration="60" Power="0.6" Cadence="90"/>',
+    );
+    expect(
+      zwo.match(
+        /<FreeRide Duration="16" Cadence="125" CadenceLow="110" CadenceHigh="140">/gu,
+      ),
+    ).toHaveLength(3);
+    expect(zwo).toContain('<textevent timeoffset="0" message="Accelerate"/>');
+  });
 });

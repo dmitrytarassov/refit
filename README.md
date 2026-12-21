@@ -13,6 +13,9 @@ bun run dev
 
 Drop a `.fit` file onto the upload zone and get a dashboard: power / heart rate / cadence / elevation charts, a full-width route map (Leaflet + OSM), power curve, Coggan power zones, estimated FTP, TSS, and a data-quality report of the cleaning pipeline. **Download enhanced** lets you pick what gets written (cleaned coordinates, estimated power) and saves `<name>.enhanced.fit`; if the ride has power from a real power meter, the original values are kept unless you explicitly opt in.
 
+Use the scissors in the ride header to trim the start or end. The dialog shows the original and selected durations. Its legend switches grade, power and speed on the same chart. Saving updates the dashboard and the ride in History. Every download uses this trim, including downloads with both enhancements off.
+
+
 - **History** — every processed ride is saved locally to IndexedDB (file + precomputed metrics); no accounts, no server.
 - **Ride settings** — riding position (CdA) and rolling-resistance parameters (surface / tires / pressure) are editable per ride under the file card; metrics recompute and persist on the fly. The last used values become defaults for the next ride (also editable on the **Settings** page).
 - **Help** — the same formulas as below, rendered in-app.
@@ -50,7 +53,7 @@ bun add refit-core   # or: npm install refit-core
 ```
 
 ```ts
-import { cleanTrack, estimatePower, sessionPowerStats } from "refit-core";
+import { cleanTrack, estimatePower } from "refit-core";
 import { applyEnhancements } from "refit-core/fit";
 import { readFit, writeFit } from "refit-core/node";
 
@@ -66,7 +69,7 @@ applyEnhancements(ordered, {
   verdicts,
   smooth: true,
   powers,
-  powerStats: sessionPowerStats(records, powers),
+  powerStats: null,
 });
 writeFit("ride.out.fit", ordered);
 ```
@@ -75,11 +78,15 @@ ESM, typed, no UI: `refit-core` is the pure pipeline and metrics, `refit-core/fi
 
 ## The formulas
 
-Everything below is computed from the raw records; nothing needs a power meter.
+ReFit uses recorded watts when available, including zero. The model supplies missing values.
+The graphs keep recorded and estimated watts separate.
+If you select power export, ReFit writes estimates where available and updates each affected lap and session from its own records.
 
 ### GPS track cleaning
 
-Three filters, cheapest to smartest; each stage only sees points that survived the previous one. All geometry runs in a local metric projection around the first track point. Rejected points stay in the file with coordinates erased.
+ReFit skips fixes with invalid coordinates or timestamps. Each filter checks the fixes that the previous filter accepted.
+An azimuthal equidistant projection preserves spherical distances from the first valid fix, including across the antimeridian and poles.
+ReFit removes only the coordinates of rejected fixes.
 
 ```
 GPS points → speed gate → Hampel → Kalman + RTS → verdicts
@@ -91,7 +98,9 @@ GPS points → speed gate → Hampel → Kalman + RTS → verdicts
 reject if  D > max(k · v · Δt, D_min)        k = 2, D_min = 10 m
 ```
 
-Device speed is trusted only up to 30 m/s (fallback 10 m/s when missing). Comparing against the last accepted point means consecutive outliers cannot drag the threshold along.
+The gate ignores negative and nonfinite speeds. It uses enhanced speed, regular speed, the last accepted speed or 10 m/s, in that order.
+It limits speed to 30 m/s. If it rejects the second and third fixes, it tries again from the second fix.
+The retry includes the first fix in its rejection count. The gate uses the retry only if it rejects fewer fixes overall.
 
 **2. Hampel filter** — robust statistics, no trust in device speed. Implied speed (distance to last accepted / Δt) vs the rolling median over a ±5-point window:
 
@@ -106,7 +115,8 @@ reject if  v_implied − median > 6σ           (one-sided: only "too fast")
 reject if  d² > 13.82                        (χ², 2 DoF ≈ 99.9%)
 ```
 
-The gate widens with Δt on its own; after 5 consecutive rejects or a 60 s gap the filter re-initializes a new segment (tunnel, cold start). Each finished segment gets a backward Rauch–Tung–Striebel pass; the smoothed coordinates are what `--smooth` writes.
+The filter starts a new segment at the fifth consecutive fix beyond the gate or after a gap longer than 60 s.
+It applies a backward Rauch–Tung–Striebel pass to each segment. The CLI writes the smoothed coordinates with `--smooth`.
 
 Details: [docs/track-cleaning.md](docs/track-cleaning.md).
 
@@ -122,7 +132,14 @@ F_inertia = m · a
 η         = 0.975                   (chain + bearings)
 ```
 
-Negative results are clamped to 0; power is zero at cadence 0 (coasting) and below 0.5 m/s. Air density ρ comes from the barometric formula over the record's temperature and altitude. The device speed series is first cleaned with a two-sided Hampel filter (±5-record window, 5σ, σ = max(1.4826 · MAD, 0.5 m/s); outliers replaced with the window median), then a 3-point rolling median that flattens one-sample V-dips too small for the sigma threshold yet big enough to fake an inertia spike — monotonic runs (real sprints) pass through unchanged. One glitched sample would otherwise spike both the aero term and the derivative. Acceleration is a central difference of the filtered speed, capped at 3 m/s², not computed across gaps (Δt > 10 s). A recording without a `grade` field (virtual trainers: MyWhoosh, Zwift) gets its slope from altitude over distance across a ±5-record window — otherwise the course's climbs read as braking and its descents as inertia spikes; the device's own grade is preferred when present.
+ReFit limits estimated power to 0–2000 W. It assigns zero at zero cadence or below 0.5 m/s.
+The barometric formula uses temperature and altitude for air density. The model interpolates missing values within each continuous segment.
+
+- ReFit starts a new segment at a missing or non-increasing timestamp or a gap longer than 10 seconds.
+- A two-sided Hampel filter replaces speed outliers with the median over ±5 records. Its threshold is 5σ, with σ = max(1.4826 · MAD, 0.5 m/s).
+- A three-point median removes isolated dips and spikes. The model limits acceleration from neighboring filtered speeds to ±3 m/s².
+- The model prefers device grade. Otherwise it divides elevation change by distance over ±5 records with at least 5 m of travel.
+- The model uses a flat grade when both sources lack data.
 
 CdA by position: tops 0.40, hoods 0.32, drops 0.28, aero 0.23 m². Rolling resistance:
 
@@ -140,14 +157,28 @@ Expected accuracy on a solo ride in calm weather: ±10–15% (wind and drafting 
 ```
 NP  = ⁴√( mean( P̄₃₀ₛ⁴ ) )            30-s rolling average → 4th power → mean → 4th root
 
-FTP ≥ max( 0.95 · P₂₀,
+FTP estimate = max( 0.95 · P₂₀,
            (1200 · P₂₀ − 300 · P₅) / 900,    Critical Power (Monod, 5/20-min points)
            P₆₀ )
 
 TSS = t · (NP / FTP)² / 36            t — timer time, seconds
 ```
 
-FTP is estimated as a **lower bound** (a normal ride is not an all-out test), so TSS is an upper bound; rides without a 20-minute interval get no estimate. A manual FTP set on the Settings page overrides the estimate everywhere, and the UI labels which source is in use. Power zones are Coggan's, with boundaries at 55 / 75 / 90 / 105 / 120 / 150% of estimated FTP; pauses (Δt > 10 s) are excluded from zone time. The Data Quality score is `accepted GPS points / all GPS points · 100%`.
+ReFit calculates average power, NP and the power curve at one-second intervals. For gaps up to 10 seconds, the previous power continues until the next sample.
+Longer gaps and missing watts interrupt the effort. NP requires a complete 30-second window. Each curve point uses the best average for its own duration.
+
+The app needs positive power over 20 continuous minutes to estimate FTP. The estimate can err in either direction.
+Manual FTP in Settings takes precedence for zones, Intensity Factor (NP / FTP) and TSS.
+The app sums timer time and distance across sessions. If timer totals are missing, ReFit checks timer events.
+Without events or totals, it uses elapsed time or excludes gaps over 10 seconds from the record span.
+Zone time excludes gaps longer than 10 seconds.
+The upper zone limits are 55, 75, 90, 105, 120 and 150% of FTP.
+
+The [planner](docs/workout-planner.md) sums seconds × target² / 36 across steps, with targets as fractions of FTP.
+For a linear ramp it uses (a² + ab + b²) / 3 for the mean squared target. Free riding adds no planned load.
+
+The Data Quality card shows `round(100 × accepted GPS points / usable GPS points)`.
+Usable points have valid coordinates and timestamps. ReFit omits the score if the ride has no usable points.
 
 Details: [docs/ftp-estimation.md](docs/ftp-estimation.md).
 

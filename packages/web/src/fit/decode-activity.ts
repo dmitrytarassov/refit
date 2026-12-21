@@ -1,11 +1,6 @@
-import {
-  cleanTrack,
-  estimatePower,
-  type FitRecord,
-  sessionPowerStats,
-} from "refit-core";
+import { cleanTrack, type FitRecord } from "refit-core";
 
-import { POWER_DEFAULTS } from "./power-defaults";
+import { computeRidePower } from "./compute-ride-power";
 
 import type { Activity } from "../types/activity";
 import type { RideSettings } from "../types/ride-settings";
@@ -16,25 +11,19 @@ export async function decodeActivity(
   fileName: string,
   settings: RideSettings,
 ): Promise<Activity> {
-  const { decodeFit } = await import("refit-core/fit");
+  const { decodeFit, rideTotals } = await import("refit-core/fit");
   const fit = decodeFit(new Uint8Array(buffer));
   const records: FitRecord[] = fit.messages.recordMesgs ?? [];
   const { verdicts, report } = cleanTrack(records);
-  const powers = estimatePower(records, {
-    ...POWER_DEFAULTS,
-    mass: settings.mass ?? POWER_DEFAULTS.mass,
-    cda: settings.cda,
-    crr: settings.crr,
-  });
-  const powerStats = sessionPowerStats(records, powers);
   return {
     fileName,
+    file: buffer,
     fit,
     records,
     verdicts,
     report,
-    powers,
-    powerStats,
+    totals: rideTotals(fit),
+    ...computeRidePower(records, settings),
     settings,
   };
 }

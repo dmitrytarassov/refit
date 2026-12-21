@@ -17,12 +17,14 @@ import { PowerSettingsBar } from "../power-settings/PowerSettingsBar";
 export function ActivityDashboard({
   activity,
   onSettingsChange,
+  onTrim,
   onTitleChange,
   onReset,
   onDiscard,
 }: {
   activity: Activity;
   onSettingsChange: (settings: RideSettings) => void;
+  onTrim: (start: Date, end: Date) => Promise<void>;
   onTitleChange: (title: string) => void;
   onReset: () => void;
   onDiscard: () => void;
@@ -47,6 +49,7 @@ export function ActivityDashboard({
     <div className="dashboard-panel">
       <FileHeaderCard
         activity={activity}
+        onTrim={onTrim}
         onTitleChange={onTitleChange}
         onReset={onReset}
         onDiscard={onDiscard}

@@ -15,6 +15,7 @@ const ActivityDashboard = lazy(() =>
 export function DashboardPanel({
   state,
   onSettingsChange,
+  onTrim,
   onTitleChange,
   onLoadExample,
   onReset,
@@ -22,6 +23,7 @@ export function DashboardPanel({
 }: {
   state: ProcessingState;
   onSettingsChange: (settings: RideSettings) => void;
+  onTrim: (start: Date, end: Date) => Promise<void>;
   onTitleChange: (title: string) => void;
   onLoadExample: (url: string, fileName: string) => void;
   onReset: () => void;
@@ -55,6 +57,7 @@ export function DashboardPanel({
       <ActivityDashboard
         activity={state.activity}
         onSettingsChange={onSettingsChange}
+        onTrim={onTrim}
         onTitleChange={onTitleChange}
         onReset={onReset}
         onDiscard={onDiscard}

@@ -4,39 +4,36 @@ import type { GpsPoint, Track } from "./gps-point.js";
 import { createProjection } from "../geo/create-projection.js";
 import { semicirclesToDeg } from "../geo/semicircles.js";
 
+function hasFix(
+  record: FitRecord,
+): record is FitRecord &
+  Required<Pick<FitRecord, "positionLat" | "positionLong" | "timestamp">> {
+  const { positionLat: lat, positionLong: lon, timestamp } = record;
+  return (
+    Number.isFinite(timestamp?.getTime()) &&
+    lat != null &&
+    Math.abs(lat) <= 2 ** 30 &&
+    lon != null &&
+    lon >= -(2 ** 31) &&
+    lon < 0x7fffffff
+  );
+}
+
 export function extractTrack(records: FitRecord[]): Track | null {
-  let origin: { lat: number; long: number; t0: number } | null = null;
-  for (const r of records) {
-    if (
-      r.positionLat != null &&
-      r.positionLong != null &&
-      r.timestamp != null
-    ) {
-      origin = {
-        lat: r.positionLat,
-        long: r.positionLong,
-        t0: r.timestamp.getTime(),
-      };
-      break;
-    }
-  }
+  const origin = records.find(hasFix);
   if (!origin) {
     return null;
   }
 
   const projection = createProjection(
-    semicirclesToDeg(origin.lat),
-    semicirclesToDeg(origin.long),
+    semicirclesToDeg(origin.positionLat),
+    semicirclesToDeg(origin.positionLong),
   );
-  const t0 = origin.t0;
+  const t0 = origin.timestamp.getTime();
 
   const points: GpsPoint[] = [];
   records.forEach((r, recordIndex) => {
-    if (
-      r.positionLat == null ||
-      r.positionLong == null ||
-      r.timestamp == null
-    ) {
+    if (!hasFix(r)) {
       return;
     }
     const { x, y } = projection.toLocal(
@@ -48,7 +45,9 @@ export function extractTrack(records: FitRecord[]): Track | null {
       t: (r.timestamp.getTime() - t0) / 1000,
       x,
       y,
-      speed: r.enhancedSpeed ?? r.speed,
+      speed: [r.enhancedSpeed, r.speed].find(
+        (v) => v != null && Number.isFinite(v) && v >= 0,
+      ),
     });
   });
   return { points, projection };

@@ -21,6 +21,7 @@ export function AppContent(): ReactElement {
     processFile,
     processUrl,
     updateSettings,
+    trimRide,
     updateTitle,
     reset,
     discard,
@@ -94,6 +95,7 @@ export function AppContent(): ReactElement {
           <DashboardPanel
             state={state}
             onSettingsChange={updateSettings}
+            onTrim={trimRide}
             onTitleChange={updateTitle}
             onLoadExample={processUrl}
             onReset={reset}

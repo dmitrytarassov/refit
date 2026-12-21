@@ -10,7 +10,7 @@ import "./HistoryPage.css";
 import { useT } from "../../hooks/use-translation";
 
 export function HistoryPage(): ReactElement {
-  const { rides, loading, remove } = useRideHistory();
+  const { rides, manualFtp, loading, remove } = useRideHistory();
   const isMobile = useIsMobile();
   const { t } = useT();
   const [armedId, setArmedId] = useState<number | null>(null);
@@ -33,7 +33,12 @@ export function HistoryPage(): ReactElement {
     body = <HistoryCardList rides={rides} />;
   } else {
     body = (
-      <HistoryTable rides={rides} armedId={armedId} onDelete={handleDelete} />
+      <HistoryTable
+        rides={rides}
+        manualFtp={manualFtp}
+        armedId={armedId}
+        onDelete={handleDelete}
+      />
     );
   }
 

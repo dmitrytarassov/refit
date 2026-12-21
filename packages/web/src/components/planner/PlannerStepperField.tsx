@@ -1,5 +1,5 @@
 import { deferCall } from "just-defer-call";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 
 import "./PlannerStepperField.css";
 import { useT } from "../../hooks/use-translation";
@@ -22,22 +22,30 @@ export function PlannerStepperField({
   onChange,
 }: PlannerStepperFieldProps): ReactElement {
   const { t } = useT();
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <label className="planner-stepper">
       <span className="planner-stepper-label">{label}</span>
       <span className="planner-stepper-control">
         <input
           type="number"
-          value={value}
+          value={draft ?? value}
           min={min}
           max={max}
           step={step}
           onChange={(event) => {
-            const next = Number(event.target.value);
-            if (!Number.isNaN(next)) {
+            const next = event.currentTarget.valueAsNumber;
+            setDraft(event.currentTarget.value);
+            if (
+              Number.isInteger(next) &&
+              next >= min &&
+              next <= max &&
+              next !== value
+            ) {
               onChange(next);
             }
           }}
+          onBlur={deferCall(setDraft, null)}
         />
         <span className="planner-stepper-buttons">
           <button

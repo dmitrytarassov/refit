@@ -48,12 +48,16 @@ export const CHARTS_RU = {
     noDecodeErrors: "Ошибок декодирования нет",
     decodeBad: "Часть сообщений не удалось декодировать.",
     decodeGood: "Структура файла в порядке.",
-    powerAdded: "Добавлена мощность",
-    powerAddedText: "Рассчитана по скорости, высоте и профилю райдера.",
+    powerSource: "Источник мощности",
+    powerSourceText:
+      "ReFit берёт показания датчика и заполняет пропуски расчётными значениями.",
     outliersRemoved: (n: number): string => `Удалено GPS-выбросов: ${n}`,
     outliersDetail: (gate: number, hampel: number, kalman: number): string =>
       `Спид-гейт ${gate} · Хампель ${hampel} · Калман ${kalman}.`,
     trackClean: "GPS-трек чистый",
+    noGps: "Нет подходящих GPS-точек",
+    noGpsDetail:
+      "Для оценки нужны точки с корректными координатами и временем.",
     noOutliers: "Выбросы не обнаружены.",
     score: "Оценка качества",
     scoreAria: (percent: number): string => `Оценка качества ${percent}%`,

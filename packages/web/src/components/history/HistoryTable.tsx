@@ -12,12 +12,14 @@ import { useT } from "../../hooks/use-translation";
 interface HistoryTableProps {
   rides: Array<Omit<RideRow, "file">>;
   armedId: number | null;
+  manualFtp: boolean;
   onDelete: (id: number) => void;
 }
 
 export function HistoryTable({
   rides,
   armedId,
+  manualFtp,
   onDelete,
 }: HistoryTableProps): ReactElement {
   const { t } = useT();
@@ -31,7 +33,9 @@ export function HistoryTable({
           <th>{t.history.headers.distance}</th>
           <th>{t.history.headers.avgPower}</th>
           <th>{t.history.headers.normalizedPower}</th>
-          <th>{t.history.headers.estFtp}</th>
+          <th>
+            {manualFtp ? t.dashboard.tiles.ftpManual : t.history.headers.estFtp}
+          </th>
           <th>{t.history.headers.tss}</th>
           <th />
         </tr>

@@ -1,3 +1,4 @@
+import { CrcCalculator } from "@garmin/fitsdk";
 import { describe, expect, test } from "bun:test";
 
 import { fileURLToPath } from "node:url";
@@ -29,8 +30,8 @@ describe("demo ride", () => {
     expect(report).toEqual({
       totalRecords: 5548,
       withGps: 3670,
-      rejectedBy: { "speed-gate": 267, hampel: 117, kalman: 0 },
-      accepted: 3286,
+      rejectedBy: { "speed-gate": 265, hampel: 117, kalman: 0 },
+      accepted: 3288,
     });
 
     const powers = estimatePower(records, {
@@ -41,19 +42,23 @@ describe("demo ride", () => {
     const powerStats = sessionPowerStats(records, powers);
     expect(powerStats).toEqual({
       avgPower: 140,
-      normalizedPower: 180,
+      normalizedPower: 182,
       maxPower: 735,
     });
 
     applyEnhancements(ordered, { verdicts, smooth: false, powers, powerStats });
-    const again = decodeFit(new Uint8Array(encodeFit(ordered)));
+    const bytes = encodeFit(ordered);
+    expect(bytes[1]).toBe(0x20);
+    expect(CrcCalculator.calculateCRC(bytes, 0, bytes[0])).toBe(0);
+    expect(CrcCalculator.calculateCRC(bytes, 0, bytes.length)).toBe(0);
+    const again = decodeFit(bytes);
     expect(again.errors).toEqual([]);
     expect(again.messages.recordMesgs).toHaveLength(5548);
     expect(
       again.messages.recordMesgs.filter(
         (r: { positionLat?: number }) => r.positionLat != null,
       ),
-    ).toHaveLength(3286);
-    expect(again.messages.sessionMesgs[0].avgPower).toBe(140);
+    ).toHaveLength(3288);
+    expect(again.messages.sessionMesgs[0]).toMatchObject(powerStats ?? {});
   });
 });

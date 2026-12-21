@@ -8,6 +8,7 @@ import { nextMass } from "./next-mass";
 import { sceneFromSettings } from "./scene-from-settings";
 
 import { POWER_DEFAULTS } from "../../fit/power-defaults";
+import { MASS_FIELDS } from "../../fit/ride-input-limits";
 import { useManualFtp } from "../../hooks/use-manual-ftp";
 import { useMassSettings } from "../../hooks/use-mass-settings";
 import { usePowerSettings } from "../../hooks/use-power-settings";
@@ -15,22 +16,13 @@ import { useT } from "../../hooks/use-translation";
 import type { Language } from "../../types/language";
 import { BottleListEditor } from "../power-settings/BottleListEditor";
 import { PowerSettingsPanel } from "../power-settings/PowerSettingsPanel";
+import { RideNumberInput } from "../power-settings/RideNumberInput";
 
 export function SettingsPage(): ReactElement {
   const { settings, update } = usePowerSettings();
   const { ftp, save } = useManualFtp();
   const { mass, save: saveMass } = useMassSettings();
   const { t, lang, setLanguage } = useT();
-
-  const updateMass = (
-    key: "riderKg" | "bikeKg" | "gearKg",
-    raw: string,
-  ): void => {
-    const next = nextMass(mass, key, raw);
-    if (next != null) {
-      saveMass(next);
-    }
-  };
 
   const updateBottles = (bottles: number[]): void => {
     if (mass == null && bottles.length === 0) {
@@ -86,51 +78,20 @@ export function SettingsPage(): ReactElement {
             )}
           </p>
           <div className="settings-ftp-row">
-            <label>
-              <span>{t.settings.weight.riderKg}</span>
-              <span className="settings-ftp-field">
-                <input
-                  type="number"
-                  min={30}
-                  max={200}
-                  placeholder={String(POWER_DEFAULTS.mass.riderKg)}
-                  value={mass?.riderKg ?? ""}
-                  onChange={(event) => {
-                    updateMass("riderKg", event.target.value);
-                  }}
-                />
-              </span>
-            </label>
-            <label>
-              <span>{t.settings.weight.bikeKg}</span>
-              <span className="settings-ftp-field">
-                <input
-                  type="number"
-                  min={3}
-                  max={30}
-                  placeholder={String(POWER_DEFAULTS.mass.bikeKg)}
-                  value={mass?.bikeKg ?? ""}
-                  onChange={(event) => {
-                    updateMass("bikeKg", event.target.value);
-                  }}
-                />
-              </span>
-            </label>
-            <label>
-              <span>{t.settings.weight.gearKg}</span>
-              <span className="settings-ftp-field">
-                <input
-                  type="number"
-                  min={0}
-                  max={30}
-                  placeholder={String(POWER_DEFAULTS.mass.gearKg)}
-                  value={mass?.gearKg ?? ""}
-                  onChange={(event) => {
-                    updateMass("gearKg", event.target.value);
-                  }}
-                />
-              </span>
-            </label>
+            {MASS_FIELDS.map((key) => (
+              <label key={key}>
+                <span>{t.settings.weight[key]}</span>
+                <span className="settings-ftp-field">
+                  <RideNumberInput
+                    field={key}
+                    placeholder={String(POWER_DEFAULTS.mass[key])}
+                    value={mass?.[key]}
+                    onChange={(value) => saveMass(nextMass(mass, key, value))}
+                    onClear={deferCall(saveMass, nextMass(mass, key, null))}
+                  />
+                </span>
+              </label>
+            ))}
             {mass != null && (
               <button
                 type="button"
@@ -158,23 +119,12 @@ export function SettingsPage(): ReactElement {
             <label>
               <span>{t.settings.ftp.label}</span>
               <span className="settings-ftp-field">
-                <input
-                  type="number"
-                  min={50}
-                  max={600}
+                <RideNumberInput
+                  field="ftp"
                   placeholder={t.settings.ftp.placeholder}
-                  value={ftp ?? ""}
-                  onChange={(event) => {
-                    const raw = event.target.value;
-                    if (raw === "") {
-                      save(null);
-                      return;
-                    }
-                    const value = Number(raw);
-                    if (!Number.isNaN(value)) {
-                      save(value);
-                    }
-                  }}
+                  value={ftp}
+                  onChange={save}
+                  onClear={deferCall(save, null)}
                 />
                 {ftp != null && (
                   <button

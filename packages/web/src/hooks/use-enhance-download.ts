@@ -1,3 +1,4 @@
+import { buildDownloadFile } from "../fit/build-download-file";
 import type { Activity } from "../types/activity";
 import type { DownloadOptions } from "../types/download-options";
 
@@ -9,20 +10,9 @@ export function useEnhanceDownload(activity: Activity): {
     (record) => typeof record.power === "number",
   );
 
-  const download = async ({
-    coordinates,
-    power,
-  }: DownloadOptions): Promise<void> => {
-    const { applyEnhancements, encodeFit } = await import("refit-core/fit");
-    const ordered = structuredClone(activity.fit.ordered);
-    applyEnhancements(ordered, {
-      verdicts: coordinates ? activity.verdicts : new Map(),
-      smooth: false,
-      powers: power ? activity.powers : null,
-      powerStats: power ? activity.powerStats : null,
-    });
-    const bytes = new Uint8Array(encodeFit(ordered));
-    const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const download = async (options: DownloadOptions): Promise<void> => {
+    const file = await buildDownloadFile(activity, options);
+    const blob = new Blob([file], { type: "application/octet-stream" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;

@@ -19,7 +19,7 @@ export const SETTINGS_EN = {
   },
   ftp: {
     title: "FTP",
-    text: "Your Functional Threshold Power. When set, it replaces the per-ride estimate everywhere — power zones, TSS and Intensity Factor. Clear it to go back to the estimated lower bound.",
+    text: "Enter 50–600 W to use your FTP for power zones, TSS and Intensity Factor. Clear the field to use the ride estimate.",
     label: "Manual FTP",
     placeholder: "e.g. 250",
     clear: "Clear FTP",

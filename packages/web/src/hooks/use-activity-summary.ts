@@ -35,26 +35,17 @@ export function useActivitySummary(activity: Activity): {
     deviceLabel: deviceParts.length ? deviceParts.join(" ") : undefined,
   };
 
-  const stamps = activity.records
-    .map((r) => r.timestamp)
-    .filter((t): t is Date => t != null);
-  const spanSeconds = stamps.length
-    ? (stamps[stamps.length - 1].getTime() - stamps[0].getTime()) / 1000
-    : 0;
-  const durationSeconds: number = session?.totalElapsedTime ?? spanSeconds;
-  const movingSeconds: number = session?.totalTimerTime ?? durationSeconds;
-
-  const distances = activity.records
-    .map((r) => r.distance)
-    .filter((d): d is number => typeof d === "number");
-  const distanceMeters: number =
-    session?.totalDistance ?? distances[distances.length - 1] ?? 0;
+  const {
+    durationSec: durationSeconds,
+    timerSec: movingSeconds,
+    distanceM: distanceMeters,
+  } = activity.totals;
 
   let maxSpeed = 0;
   let hrSum = 0;
   let hrCount = 0;
-  for (const r of activity.records) {
-    const spd = r.enhancedSpeed ?? r.speed;
+  for (const [i, r] of activity.records.entries()) {
+    const spd = activity.speeds[i];
     if (typeof spd === "number" && spd > maxSpeed) {
       maxSpeed = spd;
     }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { estimatePower, sessionPowerStats } from "refit-core";
 
 import { useT } from "./use-translation";
 
@@ -13,8 +12,9 @@ import { saveLastSettings } from "../db/save-last-settings";
 import { saveRide } from "../db/save-ride";
 import { saveRideTitle } from "../db/save-ride-title";
 import { updateRide } from "../db/update-ride";
+import { computeRidePower } from "../fit/compute-ride-power";
 import { decodeActivity } from "../fit/decode-activity";
-import { POWER_DEFAULTS } from "../fit/power-defaults";
+import { decodeUploadedRide } from "../fit/decode-uploaded-ride";
 import type { Activity } from "../types/activity";
 import type { ProcessingState } from "../types/processing-state";
 import type { RideSettings } from "../types/ride-settings";
@@ -24,6 +24,7 @@ export function useFitProcessing(): {
   processFile: (file: File) => void;
   processUrl: (url: string, fileName: string) => void;
   updateSettings: (settings: RideSettings) => void;
+  trimRide: (start: Date, end: Date) => Promise<void>;
   updateTitle: (title: string) => void;
   reset: () => void;
   discard: () => void;
@@ -43,12 +44,19 @@ export function useFitProcessing(): {
     file
       .arrayBuffer()
       .then(async (buffer) => {
-        const settings = await resolveRideSettings();
-        const decoded = await decodeActivity(buffer, file.name, settings);
         const existing = await findRideByFileName(file.name);
+        const settings = await resolveRideSettings(existing?.settings);
+        const decoded = await decodeUploadedRide(
+          buffer,
+          file.name,
+          settings,
+          existing?.file,
+        );
         const activity: Activity = { ...decoded, title: existing?.title };
-        const id =
-          existing?.id ?? (await saveRide(buildRideRow(activity, buffer)));
+        const id = existing?.id ?? (await saveRide(buildRideRow(activity)));
+        if (existing && activity.file !== existing.file) {
+          await updateRide({ ...buildRideRow(activity), id });
+        }
         loadedRecordRef.current = String(id);
         setSearchParams({ record: String(id) }, { replace: true });
         setState({ status: "ready", activity });
@@ -104,26 +112,42 @@ export function useFitProcessing(): {
       return;
     }
     const { activity } = state;
-    const powers = estimatePower(activity.records, {
-      ...POWER_DEFAULTS,
-      mass: settings.mass ?? POWER_DEFAULTS.mass,
-      cda: settings.cda,
-      crr: settings.crr,
-    });
-    const powerStats = sessionPowerStats(activity.records, powers);
-    const next: Activity = { ...activity, powers, powerStats, settings };
+    const next: Activity = {
+      ...activity,
+      ...computeRidePower(activity.records, settings),
+      settings,
+    };
     setState({ status: "ready", activity: next });
     void saveLastSettings({ cda: settings.cda, crr: settings.crr });
     const id = loadedRecordRef.current;
     if (id == null) {
       return;
     }
-    void getRide(Number(id)).then((row) => {
-      if (row == null) {
-        return;
-      }
-      return updateRide({ ...buildRideRow(next, row.file), id: Number(id) });
-    });
+    void updateRide({ ...buildRideRow(next), id: Number(id) });
+  };
+
+  const trimRide = async (start: Date, end: Date): Promise<void> => {
+    if (state.status !== "ready") {
+      return;
+    }
+    const { activity } = state;
+    const id = loadedRecordRef.current;
+    const { trimFit, encodeFit } = await import("refit-core/fit");
+    const file = new Uint8Array(
+      encodeFit(trimFit(activity.fit.ordered, start, end)),
+    ).buffer;
+    const decoded = await decodeActivity(
+      file,
+      activity.fileName,
+      activity.settings,
+    );
+    const next = { ...decoded, title: activity.title };
+    if (id != null) {
+      await updateRide({ ...buildRideRow(next), id: Number(id) });
+    }
+    setState((current) =>
+      current === state ? { status: "ready", activity: next } : current,
+    );
   };
 
   const updateTitle = (title: string): void => {
@@ -186,6 +210,7 @@ export function useFitProcessing(): {
     processFile,
     processUrl,
     updateSettings,
+    trimRide,
     updateTitle,
     reset,
     discard,

@@ -29,7 +29,7 @@ export function RouteMapCard({
   const [showOriginal, setShowOriginal] = useState(false);
   const hasEdits = activity.report.accepted < activity.report.withGps;
   const points = useRoutePoints(activity);
-  const originalPoints = useRoutePoints(activity, true);
+  const originalPoints = useRoutePoints(activity, true, points[0]?.[1]);
   const { mode } = useTheme();
   const { paletteKey } = useRoutePalette();
   if (points.length === 0) {

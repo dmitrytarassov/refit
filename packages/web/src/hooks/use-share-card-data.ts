@@ -8,6 +8,7 @@ import { useTSS } from "./use-tss";
 
 import { routePoints } from "../fit/route-points";
 import { ROUTE_PALETTES } from "../route/route-palettes";
+import { unwrapRoute } from "../route/unwrap-route";
 import type { Activity } from "../types/activity";
 import type { ShareCardData } from "../types/share-card-data";
 import type { ShareTile } from "../types/share-tile";
@@ -98,7 +99,7 @@ export function useShareCardData(activity: Activity): ShareCardData {
         .filter((part): part is string => part != null)
         .join(" · "),
       dateLabel: meta.dateLabel,
-      points: routePoints(activity),
+      points: unwrapRoute(routePoints(activity)),
       routePalette: ROUTE_PALETTES[paletteKey],
       tiles: tiles.filter((tile): tile is ShareTile => tile != null),
     };

@@ -12,8 +12,8 @@ The package has three entry points so that consumers pull in only what they use:
 
 | Specifier | Extra dependency | Exports |
 | --- | --- | --- |
-| `refit-core` | none (pure math on `FitRecord[]`) | `cleanTrack`, `DEFAULT_PIPELINE`, `DEFAULT_SPEED_GATE`, `DEFAULT_HAMPEL`, `DEFAULT_KALMAN`, `extractTrack`, `semicirclesToDeg`, `degToSemicircles`, `estimatePower`, `sessionPowerStats`, `normalizedPowerW`, `powerCurve`, `CURVE_DURATIONS_SEC`, `estimateFtp`, `computeTss`, `computePowerZones`, `COGGAN_ZONE_UPPER_FRACTIONS`, `DEFAULT_GEAR_KG`, `DEFAULT_DRIVETRAIN_EFFICIENCY`, `CDA_BY_POSITION`, `CRR_BY_SURFACE`, `TIRE_FACTOR`, `PRESSURE_FACTOR`, `resolveCda`, `resolveCrr`, `DEFAULT_AUTO_CDA`, `DEFAULT_AUTO_BLEND_MPS`, `assertAutoCdaConfig`, `minBlendBandMps`; types `FitRecord`, `GpsPoint`, `Track`, `LocalProjection`, `PipelineConfig`, `SpeedGateConfig`, `HampelConfig`, `KalmanConfig`, `CleanResult`, `Verdict`, `PowerConfig`, `MassConfig`, `CdaSelector`, `AutoCdaConfig`, `AutoCdaStep`, `RiderPosition`, `RollingResistance`, `Surface`, `TireType`, `TirePressure`, `SessionPowerStats`, `CurvePoint`, `FtpEstimate`, `FtpMethod`, `ZoneTime` |
-| `refit-core/fit` | `@garmin/fitsdk` (~400 KB minified) | `decodeFit(bytes: Uint8Array): FitFile`, `encodeFit(ordered): Uint8Array`, `applyEnhancements(ordered, options)`, `RECORD_MESG_NUM`, `SESSION_MESG_NUM`; types `FitFile`, `OrderedMesg`, `EnhancementOptions` |
+| `refit-core` | none (pure math on `FitRecord[]`) | `cleanTrack`, `DEFAULT_PIPELINE`, `DEFAULT_SPEED_GATE`, `DEFAULT_HAMPEL`, `DEFAULT_KALMAN`, `extractTrack`, `deriveGrades`, `summaryEndTime`, `semicirclesToDeg`, `degToSemicircles`, `estimatePower`, `estimatePowerProfile`, `sessionPowerStats`, `normalizedPowerW`, `powerCurve`, `CURVE_DURATIONS_SEC`, `estimateFtp`, `computeTss`, `computePowerZones`, `COGGAN_ZONE_UPPER_FRACTIONS`, `DEFAULT_GEAR_KG`, `DEFAULT_DRIVETRAIN_EFFICIENCY`, `CDA_BY_POSITION`, `CRR_BY_SURFACE`, `TIRE_FACTOR`, `PRESSURE_FACTOR`, `resolveCda`, `resolveCrr`, `DEFAULT_AUTO_CDA`, `DEFAULT_AUTO_BLEND_MPS`, `assertAutoCdaConfig`, `minBlendBandMps`; types `FitRecord`, `GpsPoint`, `Track`, `LocalProjection`, `PipelineConfig`, `SpeedGateConfig`, `HampelConfig`, `KalmanConfig`, `CleanResult`, `Verdict`, `PowerConfig`, `MassConfig`, `CdaSelector`, `AutoCdaConfig`, `AutoCdaStep`, `RiderPosition`, `RollingResistance`, `Surface`, `TireType`, `TirePressure`, `SessionPowerStats`, `CurvePoint`, `FtpEstimate`, `FtpMethod`, `ZoneTime` |
+| `refit-core/fit` | `@garmin/fitsdk` (~400 KB minified) | `decodeFit(bytes: Uint8Array): FitFile`, `encodeFit(ordered): Uint8Array`, `rideTotals(fit)`, `trimFit(ordered, start, end): OrderedMesg[]`, `applyEnhancements(ordered, options)`, `RECORD_MESG_NUM`, `SESSION_MESG_NUM`; types `FitFile`, `OrderedMesg`, `EnhancementOptions` |
 | `refit-core/node` | `node:fs` | `readFit(path): FitFile`, `writeFit(path, ordered)` |
 
 The root entry never imports the Garmin SDK, so a bundler can keep it in a lazy chunk (the web app does exactly that), and code that builds `FitRecord[]` from another source (e.g. Strava streams) needs no SDK at all.
@@ -24,10 +24,11 @@ Node / Bun — the same flow the CLI runs:
 
 ```ts
 import { cleanTrack, estimatePower, sessionPowerStats } from "refit-core";
-import { applyEnhancements } from "refit-core/fit";
+import { applyEnhancements, rideTotals } from "refit-core/fit";
 import { readFit, writeFit } from "refit-core/node";
 
-const { ordered, messages } = readFit("ride.fit");
+const fit = readFit("ride.fit");
+const { ordered, messages } = fit;
 const records = messages.recordMesgs ?? [];
 
 const { verdicts, report } = cleanTrack(records); // DEFAULT_PIPELINE
@@ -38,9 +39,10 @@ const powers = estimatePower(records, {
 });
 const powerStats = sessionPowerStats(records, powers);
 
-applyEnhancements(ordered, { verdicts, smooth: true, powers, powerStats });
-writeFit("ride.out.fit", ordered);
-console.log(report, powerStats);
+const output = structuredClone(ordered);
+applyEnhancements(output, { verdicts, smooth: true, powers, powerStats: null });
+writeFit("ride.out.fit", output);
+console.log(report, rideTotals(fit), powerStats);
 ```
 
 Browser — decode from a `File`, never touch the filesystem:
@@ -54,15 +56,24 @@ const { messages } = decodeFit(bytes);
 const { report } = cleanTrack(messages.recordMesgs ?? []);
 ```
 
-Metrics on top of the per-record powers:
+`estimatePowerProfile(records, config)` returns three aligned arrays. The fields are `speeds` in m/s, `grades` in percent and `powers` in watts.
+The model filters speeds and derives missing grades. Each array can contain `undefined` for missing data.
+`estimatePower` returns just the estimates.
+
+`sessionPowerStats`, `powerCurve` and `computePowerZones` prefer recorded watts. The supplied powers fill gaps.
+Pass an empty array as the second argument to use only recorded watts.
+`normalizedPowerW` accepts time in seconds and watts as `{ t, p }`. See [power samples](power-estimation.md#power-samples).
+
+The example above applies estimates to a copy. The original sensor readings remain available for the ride metrics.
+`rideTotals(fit)` returns `durationSec`, `timerSec` and `distanceM` across sessions. See [ride totals](fit-format.md#ride-totals).
 
 ```ts
 import { computePowerZones, computeTss, estimateFtp, powerCurve } from "refit-core";
 
 const curve = powerCurve(records, powers); // best average per CURVE_DURATIONS_SEC
-const ftp = estimateFtp(curve); // { watts, method } | null — a lower bound, see ftp-estimation.md
-if (ftp) {
-  const tss = computeTss(messages.sessionMesgs[0].totalTimerTime, powerStats.normalizedPower, ftp.watts);
+const ftp = estimateFtp(curve); // { watts, method } | null
+if (ftp && powerStats?.normalizedPower != null) {
+  const tss = computeTss(rideTotals(fit).timerSec, powerStats.normalizedPower, ftp.watts);
   const zones = computePowerZones(records, powers, ftp.watts); // Coggan Z1..Z7
 }
 ```

@@ -1,0 +1,94 @@
+.file-header-card .trim-button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.trim-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 24px));
+  padding: 20px;
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+  h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+  }
+  .trim-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin: 0 0 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .trim-total strong {
+    color: var(--text-primary);
+  }
+  .trim-legend {
+    display: flex;
+    justify-content: center;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+  }
+  .trim-legend button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 2px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+  }
+  .trim-legend span {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .trim-legend [aria-pressed="false"] {
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
+  figure {
+    margin: 0;
+  }
+  figcaption {
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  label span {
+    font-variant-numeric: tabular-nums;
+  }
+  input {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

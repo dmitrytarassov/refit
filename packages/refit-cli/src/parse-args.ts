@@ -11,6 +11,8 @@ export function parseArgs(argv: string[]): CliOptions {
     const a = argv[i];
     if (!a.startsWith("--")) {
       positional.push(a);
+    } else if (a === "--power" || a === "--smooth") {
+      flags.set(a.slice(2), true);
     } else if (i + 1 < argv.length && !argv[i + 1].startsWith("--")) {
       flags.set(a.slice(2), argv[++i]);
     } else {
@@ -41,9 +43,14 @@ export function parseArgs(argv: string[]): CliOptions {
     if (v === undefined) {
       return def;
     }
+    if (v === true || v.trim() === "") {
+      throw new Error(`Supply a value for --${name}.`);
+    }
     const n = Number(v);
-    if (!Number.isFinite(n) || n <= 0) {
-      throw new Error(`--${name}: expected a positive number, got "${v}"`);
+    if (!Number.isFinite(n) || n < 0 || (n === 0 && name !== "gear-mass")) {
+      throw new Error(
+        `Use a finite ${name === "gear-mass" ? "nonnegative" : "positive"} number for --${name}.`,
+      );
     }
     return n;
   };

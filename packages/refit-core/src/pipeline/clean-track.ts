@@ -7,6 +7,39 @@ import { kalmanRts } from "../filters/kalman-rts.js";
 import { speedGate } from "../filters/speed-gate.js";
 import { extractTrack } from "../track/extract-track.js";
 import type { FitRecord } from "../track/fit-record.js";
+import type { Track } from "../track/gps-point.js";
+
+function gateTrack(
+  records: FitRecord[],
+  track: Track,
+  cfg: PipelineConfig["speedGate"],
+): { track: Track; rejected: Set<number> } {
+  const rejected = cfg ? speedGate(track.points, cfg) : new Set<number>();
+  const [first, second, third] = track.points;
+  if (
+    !cfg ||
+    !third ||
+    !rejected.has(second.recordIndex) ||
+    !rejected.has(third.recordIndex)
+  ) {
+    return { track, rejected };
+  }
+
+  // An isolated first fix can distort the projection and block all later fixes.
+  const offset = second.recordIndex;
+  const retry = extractTrack(records.slice(offset));
+  if (!retry) {
+    return { track, rejected };
+  }
+  for (const point of retry.points) {
+    point.recordIndex += offset;
+  }
+  const retried = speedGate(retry.points, cfg);
+  retried.add(first.recordIndex);
+  return retried.size < rejected.size
+    ? { track: retry, rejected: retried }
+    : { track, rejected };
+}
 
 export function cleanTrack(
   records: FitRecord[],
@@ -24,12 +57,17 @@ export function cleanTrack(
     accepted: 0,
   };
 
-  const track = extractTrack(records);
-  if (!track) {
+  const initial = extractTrack(records);
+  if (!initial) {
     return { verdicts, report };
   }
-  report.withGps = track.points.length;
+  report.withGps = initial.points.length;
 
+  const { track, rejected: speedRejects } = gateTrack(
+    records,
+    initial,
+    cfg.speedGate,
+  );
   let active = track.points;
   const reject = (
     indexes: Set<number>,
@@ -43,7 +81,7 @@ export function cleanTrack(
   };
 
   if (cfg.speedGate) {
-    reject(speedGate(active, cfg.speedGate), "speed-gate");
+    reject(speedRejects, "speed-gate");
   }
   if (cfg.hampel) {
     reject(hampel(active, cfg.hampel), "hampel");

@@ -33,7 +33,7 @@ describe("computePowerZones", () => {
 });
 
 describe("estimateFtp", () => {
-  test("picks the largest lower bound among the methods", () => {
+  test("selects the largest available FTP candidate", () => {
     expect(estimateFtp([{ durationSec: 1200, watts: 200 }])).toEqual({
       watts: 190,
       method: "twenty-min",

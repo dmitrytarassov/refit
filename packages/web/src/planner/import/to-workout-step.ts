@@ -10,5 +10,8 @@ export function toWorkoutStep(parsed: ParsedStep, ftp: number): WorkoutStep {
     from: target,
     to: target,
   };
+  if (parsed.cadence != null) {
+    step.cadence = parsed.cadence;
+  }
   return parsed.note == null ? step : { ...step, note: parsed.note };
 }

@@ -1,7 +1,8 @@
 import type { EnhancementOptions } from "./enhancement-options.js";
 
-import { RECORD_MESG_NUM, SESSION_MESG_NUM } from "../fit/mesg-nums.js";
+import { RECORD_MESG_NUM } from "../fit/mesg-nums.js";
 import type { OrderedMesg } from "../fit/ordered-mesg.js";
+import { updatePowerSummaries } from "../fit/update-power-summaries.js";
 import { degToSemicircles } from "../geo/semicircles.js";
 
 export function applyEnhancements(
@@ -25,12 +26,9 @@ export function applyEnhancements(
       if (p != null) {
         mesg.power = p;
       }
-    } else if (mesgNum === SESSION_MESG_NUM && opts.powerStats) {
-      mesg.avgPower = opts.powerStats.avgPower;
-      mesg.maxPower = opts.powerStats.maxPower;
-      if (opts.powerStats.normalizedPower != null) {
-        mesg.normalizedPower = opts.powerStats.normalizedPower;
-      }
     }
+  }
+  if (opts.powers || opts.powerStats) {
+    updatePowerSummaries(ordered, opts.powers, opts.powerStats);
   }
 }

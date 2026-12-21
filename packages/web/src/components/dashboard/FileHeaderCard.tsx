@@ -8,10 +8,12 @@ import { useActivitySummary } from "../../hooks/use-activity-summary";
 import { useT } from "../../hooks/use-translation";
 import type { Activity } from "../../types/activity";
 import { ShareButton } from "../share/ShareButton";
+import { TrimButton } from "../trim/TrimButton";
 import "./FileHeaderCard.css";
 
 interface FileHeaderCardProps {
   activity: Activity;
+  onTrim: (start: Date, end: Date) => Promise<void>;
   onTitleChange: (title: string) => void;
   onReset: () => void;
   onDiscard: () => void;
@@ -19,6 +21,7 @@ interface FileHeaderCardProps {
 
 export function FileHeaderCard({
   activity,
+  onTrim,
   onTitleChange,
   onReset,
   onDiscard,
@@ -69,6 +72,7 @@ export function FileHeaderCard({
         </button>
         <ShareButton activity={activity} onTitleChange={onTitleChange} />
         <DownloadMenu key={activity.fileName} activity={activity} />
+        <TrimButton activity={activity} onTrim={onTrim} />
         <ClearButton onReset={onReset} onDiscard={onDiscard} />
       </div>
     </section>

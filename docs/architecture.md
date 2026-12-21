@@ -64,7 +64,7 @@ The abbreviation `mesg` (not `message`) is intentional: it's what Garmin itself 
 | [fit-format.md](fit-format.md) | the FIT format and how we read/write it |
 | [track-cleaning.md](track-cleaning.md) | the track cleaning pipeline: three algorithms and their settings |
 | [power-estimation.md](power-estimation.md) | the physical power model and its parameters |
-| [ftp-estimation.md](ftp-estimation.md) | FTP estimation as a lower bound from the power curve |
+| [ftp-estimation.md](ftp-estimation.md) | FTP estimation from the power curve and the manual override |
 | [web-app.md](web-app.md) | the web app: `packages/web/` structure, processing flow, navigation, hooks |
 | [i18n.md](i18n.md) | UI localization (en/ru): dictionaries, language storage, picker modal |
 | [history-storage.md](history-storage.md) | local ride history in IndexedDB, the History page, `?record=id` |

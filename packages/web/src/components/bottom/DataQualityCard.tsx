@@ -2,8 +2,10 @@ import type { ReactElement } from "react";
 
 import { QualityRing } from "./ui/QualityRing";
 
+import { useGpsQuality } from "../../hooks/use-gps-quality";
 import { useT } from "../../hooks/use-translation";
 import type { Activity } from "../../types/activity";
+import { HelpTip } from "../common/ui/HelpTip";
 import "./DataQualityCard.css";
 
 interface DataQualityCardProps {
@@ -14,19 +16,9 @@ export function DataQualityCard({
   activity,
 }: DataQualityCardProps): ReactElement {
   const { t } = useT();
-  const { report } = activity;
+  const gps = useGpsQuality(activity.report);
   const decodeErrors = activity.fit.errors.length;
-  const speedGate = report.rejectedBy["speed-gate"];
-  const hampel = report.rejectedBy.hampel;
-  const kalman = report.rejectedBy.kalman;
-  const rejected = speedGate + hampel + kalman;
-  const isGood =
-    decodeErrors === 0 &&
-    (report.withGps === 0 || rejected / report.withGps < 0.02);
-  const percent =
-    report.withGps > 0
-      ? Math.round((report.accepted / report.withGps) * 100)
-      : 100;
+  const isGood = decodeErrors === 0 && !gps.highRejectionRate;
 
   return (
     <section className="data-quality-card">
@@ -93,12 +85,16 @@ export function DataQualityCard({
           <li>
             <span className="data-quality-icon is-brass" />
             <div>
-              <strong>{t.charts.quality.powerAdded}</strong>
-              <p>{t.charts.quality.powerAddedText}</p>
+              <strong>{t.charts.quality.powerSource}</strong>
+              <p>
+                {activity.powerStats
+                  ? t.charts.quality.powerSourceText
+                  : t.charts.noData.power}
+              </p>
             </div>
           </li>
           <li>
-            {rejected > 0 ? (
+            {!gps.clean ? (
               <span className="data-quality-icon is-brass" />
             ) : (
               <span className="data-quality-icon is-success">
@@ -120,23 +116,20 @@ export function DataQualityCard({
               </span>
             )}
             <div>
-              <strong>
-                {rejected > 0
-                  ? t.charts.quality.outliersRemoved(rejected)
-                  : t.charts.quality.trackClean}
-              </strong>
-              <p>
-                {rejected > 0
-                  ? t.charts.quality.outliersDetail(speedGate, hampel, kalman)
-                  : t.charts.quality.noOutliers}
-              </p>
+              <strong>{gps.title}</strong>
+              <p>{gps.detail}</p>
             </div>
           </li>
         </ul>
-        <div className="data-quality-score">
-          <QualityRing percent={percent} />
-          <span>{t.charts.quality.score}</span>
-        </div>
+        {gps.percent != null && (
+          <div className="data-quality-score">
+            <QualityRing percent={gps.percent} />
+            <span>
+              {t.charts.quality.score}{" "}
+              <HelpTip text={t.metricHelp.gpsQuality} />
+            </span>
+          </div>
+        )}
       </div>
     </section>
   );

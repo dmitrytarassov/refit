@@ -5,6 +5,7 @@ import { PlannerModal } from "./ui/PlannerModal";
 import "./RepeatModal.css";
 
 import { useT } from "../../hooks/use-translation";
+import { REPEAT_COUNT } from "../../planner/planner-limits";
 import type { RepeatBlock } from "../../types/repeat-block";
 import { ToggleSwitch } from "../common/ui/ToggleSwitch";
 
@@ -33,8 +34,8 @@ export function RepeatModal({
           label={t.planner.repeatTimes}
           value={block.times}
           step={1}
-          min={2}
-          max={99}
+          min={REPEAT_COUNT.min}
+          max={REPEAT_COUNT.max}
           onChange={(times) => onChange(index, { times })}
         />
         <ToggleSwitch

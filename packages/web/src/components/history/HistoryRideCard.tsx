@@ -40,7 +40,11 @@ export function HistoryRideCard({ ride }: HistoryRideCardProps): ReactElement {
         <p className="history-ride-card-stats">
           <span>{formatDistance(ride.distanceM, t.common.units.km)}</span>
           <span>
-            {formatSpeed(ride.distanceM, ride.durationSec, t.common.units.kmh)}
+            {formatSpeed(
+              ride.distanceM,
+              ride.timerSec ?? ride.durationSec,
+              t.common.units.kmh,
+            )}
           </span>
           <span>
             {ride.avgPower != null

@@ -48,12 +48,15 @@ export const CHARTS_EN = {
     noDecodeErrors: "No decode errors",
     decodeBad: "Some messages could not be decoded.",
     decodeGood: "Your file structure looks clean.",
-    powerAdded: "Power data added",
-    powerAddedText: "Estimated from speed, elevation and rider profile.",
+    powerSource: "Power source",
+    powerSourceText:
+      "ReFit uses sensor readings first and estimates missing values.",
     outliersRemoved: (n: number): string => `${n} GPS outliers removed`,
     outliersDetail: (gate: number, hampel: number, kalman: number): string =>
       `Speed gate ${gate} · Hampel ${hampel} · Kalman ${kalman}.`,
     trackClean: "GPS track clean",
+    noGps: "No usable GPS points",
+    noGpsDetail: "The GPS score needs valid coordinates and timestamps.",
     noOutliers: "No outliers detected.",
     score: "Quality Score",
     scoreAria: (percent: number): string => `Quality score ${percent} percent`,

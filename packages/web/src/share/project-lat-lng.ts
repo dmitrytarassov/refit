@@ -7,9 +7,9 @@ export function projectLatLng(
   zoom: number,
 ): { x: number; y: number } {
   const scale = TILE_SIZE * 2 ** zoom;
-  const sin = Math.sin((lat * Math.PI) / 180);
+  const y = 0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI);
   return {
     x: ((lng + 180) / 360) * scale,
-    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale,
+    y: Math.min(1, Math.max(0, y)) * scale,
   };
 }

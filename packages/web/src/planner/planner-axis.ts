@@ -8,5 +8,5 @@ export function axisTickStep(axis: number): number {
   if (axis <= 3600) {
     return 600;
   }
-  return axis <= 7200 ? 1200 : 1800;
+  return axis <= 7200 ? 1200 : Math.ceil(axis / (12 * 1800)) * 1800;
 }

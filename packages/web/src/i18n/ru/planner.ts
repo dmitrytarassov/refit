@@ -41,6 +41,7 @@ export const PLANNER_RU = {
   skipLastHint:
     "Для отдыха в конце цикла, который иначе перейдёт прямо в заминку.",
   duration: "Длительность",
+  cadence: "Каденс (об/мин)",
   minutes: "мин",
   seconds: "с",
   power: "Мощность",

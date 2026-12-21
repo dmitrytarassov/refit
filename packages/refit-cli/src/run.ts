@@ -14,15 +14,15 @@ export function run(argv: string[]): void {
   const records = messages.recordMesgs ?? [];
   const { verdicts, report } = cleanTrack(records);
   const powers = opts.power ? estimatePower(records, opts.power) : null;
-  const powerStats = powers ? sessionPowerStats(records, powers) : null;
 
   applyEnhancements(ordered, {
     verdicts,
     smooth: opts.smooth,
     powers,
-    powerStats,
+    powerStats: null,
   });
 
+  const powerStats = powers ? sessionPowerStats(records, powers) : null;
   writeFit(opts.output, ordered);
 
   const r = report.rejectedBy;

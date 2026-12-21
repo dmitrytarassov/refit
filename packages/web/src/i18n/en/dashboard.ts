@@ -33,6 +33,18 @@ export const DASHBOARD_EN = {
       "This file has power from a sensor — estimated power is off by default to keep the original values.",
     save: "Save .fit",
   },
+  trim: {
+    title: "Trim ride",
+    grade: "Grade",
+    total: "Total time",
+    profile: "Ride profile",
+    start: "Trim from start",
+    end: "Trim from end",
+    noData: "This ride has no chart data.",
+    error: "Could not save the trimmed ride.",
+    cancel: "Cancel",
+    save: "Save",
+  },
   clear: {
     aria: "Clear dashboard",
     confirm: "Also delete this ride from History?",

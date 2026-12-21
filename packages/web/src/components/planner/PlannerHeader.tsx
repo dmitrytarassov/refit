@@ -11,6 +11,7 @@ import "./PlannerHeader.css";
 
 import { formatDuration } from "../../fit/format-metrics";
 import { useT } from "../../hooks/use-translation";
+import { PLANNER_FTP } from "../../planner/planner-limits";
 
 interface PlannerHeaderProps {
   name: string;
@@ -78,8 +79,8 @@ export function PlannerHeader({
           label={t.planner.ftp}
           value={ftp}
           step={5}
-          min={50}
-          max={600}
+          min={PLANNER_FTP.min}
+          max={PLANNER_FTP.max}
           onChange={onFtpChange}
         />
         <PlannerStepperField

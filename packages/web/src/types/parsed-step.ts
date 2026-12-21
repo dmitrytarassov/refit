@@ -1,7 +1,10 @@
+import type { CadenceRange } from "./cadence-range";
+
 /** A step as read from pasted workout text: watts of the band's midpoint, null when the text had no target. */
 export interface ParsedStep {
   seconds: number;
   watts: number | null;
+  cadence?: CadenceRange;
   note?: string;
 }
 

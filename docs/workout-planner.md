@@ -13,7 +13,11 @@ A page of the web app ([web-app.md](web-app.md)) where a structured workout — 
 | `WorkoutBlock` | `WorkoutStep \| RepeatBlock` — what the timeline holds                                                                                                                                                                                 |
 | `Workout`      | `name`, `blocks[]`                                                                                                                                                                                                                     |
 
-Targets are stored relative to FTP, so changing FTP in the header rescales the whole workout without touching the steps. TSS works on the unrolled timeline — `expandBlocks` (`src/planner/expand-blocks.ts`) replaces every repeat with its steps `times` over, honouring `skipLast`; a repeat's ridden length is `repeatSeconds` (the same unrolled sum, or `DEFAULT_REPEAT_SECONDS` = 10 min while it has no steps — the placeholder counts toward workout time so the chart width stays consistent). Repeats do not nest.
+Each step can store a cadence range in rpm. Saved workouts retain both limits. Steps from older workouts have no cadence target.
+
+The planner stores each target as a fraction of FTP. A change to FTP rescales all watt values. The planner accepts whole numbers for FTP (50–600 W), weight (30–200 kg) and repetitions (2–99).
+
+`sumRepeat` multiplies each step's duration or load by its repetition count. With `skipLast`, it subtracts one repetition from the final step only. An empty repeat adds 10 minutes to workout time for the chart placeholder. It adds no load and contributes no steps to the export. Repeats do not nest.
 
 ## Blocks
 
@@ -40,7 +44,9 @@ The Download button (disabled on an empty timeline) builds a Zwift workout file 
 - Repeats are **unrolled** (`expandBlocks`, `skipLast` honoured) — one element per ridden step, as in MyWhoosh's own exports.
 - `steady` → `<SteadyState Duration Power>`, ramp up → `<Warmup Duration PowerLow PowerHigh>`, ramp down → `<Cooldown …>`, `free` → `<FreeRide Duration>`. Power values are fractions of FTP, three decimals at most.
 - A non-blank note becomes `<textevent timeoffset="0" message="…"/>` inside its element. Name and messages are XML-escaped.
-- Header: `<author>ReFit</author>`, `<name>`, an empty description, `<sportType>bike</sportType>`, no tags. Cadence targets are not part of the model, so they are not written.
+- Header: `<author>ReFit</author>`, `<name>`, an empty description, `<sportType>bike</sportType>`, no tags.
+
+For a cadence range, the export writes both limits as `CadenceLow` and `CadenceHigh`. It also writes the rounded midpoint as `Cadence` for readers that use one target. For a single target, it writes only `Cadence`.
 
 Tests: `packages/web/test/build-zwo.test.ts`.
 
@@ -48,8 +54,9 @@ Tests: `packages/web/test/build-zwo.test.ts`.
 
 A click on a block selects it (`selected: StepRef` in `use-workout-planner` — a top-level index plus the step index inside a repeat; a ring around the block) and opens `PlannerStepEditor` under the chart:
 
-- **Duration** — minutes + seconds inputs (`PlannerDurationField`); a zero total is ignored.
-- **Power** — `PlannerPowerField`: two inputs bound to the same target, `% FTP` and watts (`round(fraction · FTP)`); committing either rewrites the fraction, so the other input follows (and the watts follow a later FTP change). A steady block has one such field, a ramp two (start / end), free ride none.
+- **Duration** — `PlannerDurationField` accepts whole minutes and 0–59 seconds. The editor keeps the previous duration if the total is zero or exceeds the safe integer range.
+- **Power** — `PlannerPowerField` shows the same target as a whole percentage of FTP and as whole watts (`round(fraction · FTP)`). Editing either value changes the fraction. Leaving a rounded value unchanged preserves the original fraction. A steady block has one target, a ramp has two, and a free ride has none.
+- **Cadence** accepts a range such as `80–95` or a single value in rpm. Clear the field to remove the target.
 - **Note** — a text input bound to `note`. A note whose trimmed text is not empty is drawn on the timeline (see Captions below).
 
 Number inputs commit on blur / Enter (the same pattern as the ride weight fields); the editor closes with its X. `updateStep(ref, patch)` merges the patch into that step (`updateStepAt`).
@@ -81,13 +88,13 @@ The **Paste** button (left of Download) opens `ImportModal`: a textarea and **Ap
 The expected text is a trainer-app export, Russian UI, one value per line:
 
 ```
-Каденс по умолчанию · 80–95 об/мин      ← ignored
+Каденс по умолчанию · 80–95 об/мин      ← default cadence for this import
 Разминка                                 ← section name (ignored)
 16:00                                    ← section duration (ignored)
 ВРЕМЯ / МОЩНОСТЬ / КАДЕНС · ОБ/МИН       ← three header lines: this is what marks a section
 5 мин                                    ← a step starts with its duration ("1 ч 5 мин", "30 сек")
 140–151Вт                                ← power band → target = midpoint (146 W → 146 / FTP)
-75–85                                    ← bare number range = cadence, dropped
+75–85                                    ← cadence for this step
 ускорение сидя в седле                   ← any other line = the step's note
 —                                        ← no power target → free ride
 3×                                       ← multiplier
@@ -95,7 +102,11 @@ The expected text is a trainer-app export, Russian UI, one value per line:
 
 Rules (`splitSections` → `parseSection` → `sectionBlocks`):
 
-- The text is split into sections at every ВРЕМЯ / МОЩНОСТЬ / КАДЕНС header; the two lines before a header (name, duration) are not steps.
+- The parser accepts the three column labels on separate lines or together on one line, even without spaces between labels.
+- The parser skips the section name and duration when they precede a header. A header alone preserves the preceding steps. Section names can use Markdown headings. Values can use Markdown bold, including `**128–138**Вт`.
+- The parser requires a whole number from 2 to 99 and at least one step for each repeat. It rejects the import for invalid repeats, zero durations or unsafe integers in step durations or power targets.
+- A dash after a power value leaves that power target intact.
+- Each step inherits the cadence from the workout header. A cadence on a step overrides the default for that step, including inside repeats. Without either value, the step has no cadence target.
 - Inside a section, steps before an `N×` are plain blocks. The steps after it go into one `RepeatBlock` ×N — **except the section's last step, which stays plain** (the rest before the cool-down). A later `N×` closes the previous repeat. A repeat that would end up empty (multiplier followed by a single step) takes that step.
 - Blank lines are ignored; `x`, `х` and `×` all work as the multiplier sign; the dash in a band may be `–` or `-`.
 
@@ -106,13 +117,17 @@ The three modals of the page (repeat settings, paste, name) share `components/pl
 ## Header numbers
 
 - **Workout time** = sum of `seconds` over the steps (`workoutSeconds`).
-- **Training load** = planned TSS (`workoutTss`), the same formula as for a ride ([ftp-estimation.md](ftp-estimation.md)): `TSS = sec · IF² / 36` per step, where IF is the target as a fraction of FTP. A ramp integrates IF² along its slope: the mean of IF² between `a` and `b` is `(a² + ab + b²) / 3`. Free ride adds nothing. Weight is shown but not used yet.
+- **Training load** — `workoutTss` sums `seconds · IF²` across steps and divides the total by 36. Each step uses its target fraction of FTP for IF. A linear ramp from `a` to `b` has mean squared intensity `(a² + ab + b²) / 3`. Free rides add zero load. Weight does not affect planned load. See [ride TSS](ftp-estimation.md) for recorded rides.
+
+The planner uses Kahan summation to reduce rounding errors. It keeps 15 significant digits before it rounds the total for display and storage. For example, five 250-second steps at 84% yield 24.5 TSS, which the planner displays as 25.
+
+The tests in `packages/web/test/planner-calculations.test.ts` cover target edits, duration, load and axis spacing.
 
 ## Chart
 
 Pure CSS/HTML (no recharts), `src/components/planner/WorkoutChart.tsx`:
 
-- **X axis** — `axisSeconds` = the workout plus ten minutes, rounded up to a whole ten, at least an hour; ticks every 10 min up to 1 h, 20 min up to 2 h, 30 min beyond. The steps row is a flex container of width `total / axis`, each step a flex item with `flex-grow: seconds`, so the layout is responsive without measuring.
+- **X axis** — `axisSeconds` adds ten minutes to the workout and rounds up to the next ten minutes, with a minimum of one hour. The chart uses intervals of 10 minutes through 1 hour, 20 minutes through 2 hours and 30 minutes through 6 hours. Longer axes use multiples of 30 minutes to limit the chart to 12 intervals. The steps occupy `total / axis` of the chart width. Each step uses `flex-grow: seconds`.
 - **Y axis** — height is `target / yMax`, `yMax = max(1.35, peak + 0.1)`. Dotted lines mark the lower bound of each zone Z2..Z6 — the same `ZONE_TARGETS` values 56 / 76 / 91 / 106 / 121% FTP (these are the trainer-app zone edges, one point above the Coggan upper bounds the ride dashboard uses — [ftp-estimation.md](ftp-estimation.md)); Z1 is labelled at the baseline. A step is colored by the zone its target falls in (`zoneIndex`).
 - **Zone colors** — the palette has no rainbow ([theme.md](theme.md)), so zones are a ladder of ink: Z1 `--border-strong` (neutral gray), Z2..Z5 `color-mix` of `--ink` with the card surface at 38 / 52 / 66 / 82%, Z6 `--ink` itself. Defined as `--zone-1..6` on `.planner-page`, so they follow the dark theme.
 - **Blocks** — each step is a `<button>` (`aria-pressed` when selected) holding the colored fill. **Ramps** — a `linear-gradient` between the start and end zone colors, cut to a wedge with `clip-path: polygon(...)`. **Free ride** — a dashed gray block at 50% height.
@@ -120,4 +135,4 @@ Pure CSS/HTML (no recharts), `src/components/planner/WorkoutChart.tsx`:
 
 ## Not yet
 
-Reordering blocks, moving existing blocks into a repeat, undo / redo buttons for touch devices, cadence targets (dropped on paste), an unsaved-changes indicator, saving workouts, export to `.zwo` / `.fit`, W/kg from weight.
+Reordering blocks, moving existing blocks into a repeat, undo / redo buttons for touch devices, an unsaved-changes indicator, export to `.fit`, W/kg from weight.

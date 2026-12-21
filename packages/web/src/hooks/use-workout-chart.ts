@@ -1,10 +1,14 @@
 import { captionLevels } from "../planner/caption-levels";
-import { expandBlocks } from "../planner/expand-blocks";
 import { axisSeconds, axisTickStep } from "../planner/planner-axis";
 import { stepCaptions } from "../planner/step-captions";
 import { workoutSeconds } from "../planner/workout-totals";
 import type { Workout } from "../types/workout";
 import type { WorkoutCaption } from "../types/workout-caption";
+import type { WorkoutStep } from "../types/workout-step";
+
+function peakTarget(max: number, step: WorkoutStep): number {
+  return Math.max(max, step.from, step.to);
+}
 
 /** Geometry of the planner chart: axis length, tick spacing, Y ceiling (Z6 plus headroom, or the peak), note markers with their rows. */
 export function useWorkoutChart(workout: Workout): {
@@ -17,8 +21,11 @@ export function useWorkoutChart(workout: Workout): {
 } {
   const totalSeconds = workoutSeconds(workout.blocks);
   const axis = axisSeconds(totalSeconds);
-  const peak = expandBlocks(workout.blocks).reduce(
-    (max, step) => Math.max(max, step.from, step.to),
+  const peak = workout.blocks.reduce(
+    (max, block) =>
+      block.kind === "repeat"
+        ? block.steps.reduce(peakTarget, max)
+        : peakTarget(max, block),
     0,
   );
   const captions = stepCaptions(workout.blocks);

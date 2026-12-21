@@ -3,7 +3,9 @@ import type { FtpEstimate, FtpMethod } from "./ftp-estimate.js";
 
 export function estimateFtp(curve: CurvePoint[]): FtpEstimate | null {
   const at = (sec: number): number | undefined =>
-    curve.find((p) => p.durationSec === sec)?.watts;
+    curve.find(
+      (p) => p.durationSec === sec && Number.isFinite(p.watts) && p.watts > 0,
+    )?.watts;
   const p20 = at(1200);
   if (p20 == null) {
     return null;
@@ -25,5 +27,8 @@ export function estimateFtp(curve: CurvePoint[]): FtpEstimate | null {
       best = c;
     }
   }
-  return { watts: Math.round(best[1]), method: best[0] };
+  const watts = Math.round(best[1]);
+  return watts > 0 && Number.isFinite(watts)
+    ? { watts, method: best[0] }
+    : null;
 }

@@ -3,6 +3,8 @@ import { deferCall } from "just-defer-call";
 import { Plus, X } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { RideNumberInput } from "./RideNumberInput";
+
 import { useT } from "../../hooks/use-translation";
 
 interface BottleListEditorProps {
@@ -23,11 +25,7 @@ export function BottleListEditor({
     onChange([...bottles, 500]);
   };
 
-  const commit = (index: number, raw: string): void => {
-    const value = Number(raw);
-    if (Number.isNaN(value) || value <= 0 || value === bottles[index]) {
-      return;
-    }
+  const commit = (index: number, value: number): void => {
     onChange(bottles.map((ml, i) => (i === index ? value : ml)));
   };
 
@@ -35,19 +33,11 @@ export function BottleListEditor({
     <div className="bottle-list">
       {bottles.map((ml, index) => (
         <span className="bottle-list-item" key={`${index}-${ml}`}>
-          <input
-            type="number"
-            min={100}
-            max={3000}
-            step={50}
-            defaultValue={ml}
-            aria-label={t.powerSettings.bottleVolume(index + 1)}
-            onBlur={(event) => commit(index, event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.currentTarget.blur();
-              }
-            }}
+          <RideNumberInput
+            field="bottleMl"
+            value={ml}
+            label={t.powerSettings.bottleVolume(index + 1)}
+            onChange={(value) => commit(index, value)}
           />
           <span className="bottle-list-unit">{t.common.units.ml}</span>
           <button

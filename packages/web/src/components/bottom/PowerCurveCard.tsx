@@ -45,7 +45,7 @@ export function PowerCurveCard({
       title={t.charts.titles.powerCurve}
       aside={<HelpTip text={t.metricHelp.powerCurve} />}
     >
-      {curve.length === 0 || curve[0].watts === 0 ? (
+      {curve.length === 0 ? (
         <p className="power-curve-empty">{t.charts.noData.power}</p>
       ) : (
         <div className="power-curve-plot">
@@ -71,7 +71,7 @@ export function PowerCurveCard({
                 dataKey="durationSec"
                 type="number"
                 scale="log"
-                domain={[1, "dataMax"]}
+                domain={[1, Math.max(2, maxDuration)]}
                 ticks={ticks}
                 tickFormatter={(t) => formatCurveTick(Number(t))}
                 tick={{ fill: palette.axis, fontSize: 12 }}
@@ -97,7 +97,7 @@ export function PowerCurveCard({
                 stroke={palette.power}
                 strokeWidth={2}
                 fill="url(#power-curve-fill)"
-                dot={false}
+                dot={curve.length === 1}
                 isAnimationActive={false}
               />
             </AreaChart>

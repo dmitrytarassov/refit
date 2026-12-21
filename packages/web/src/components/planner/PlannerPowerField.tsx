@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import { useT } from "../../hooks/use-translation";
+import { editPowerTarget } from "../../planner/edit-step-values";
 
 interface PlannerPowerFieldProps {
   label: string;
@@ -21,14 +22,12 @@ export function PlannerPowerField({
   const percent = Math.round(fraction * 100);
   const watts = Math.round(fraction * ftp);
 
-  const commit = (unit: "percent" | "watts", raw: string): void => {
-    const value = Number(raw);
-    if (Number.isNaN(value) || value <= 0) {
-      return;
-    }
-    const next = unit === "percent" ? value / 100 : value / ftp;
+  const commit = (scale: number, input: HTMLInputElement): void => {
+    const next = editPowerTarget(fraction, scale, input.valueAsNumber);
     if (next !== fraction) {
       onChange(next);
+    } else {
+      input.value = String(Math.round(fraction * scale));
     }
   };
 
@@ -43,7 +42,7 @@ export function PlannerPowerField({
             step={1}
             key={`percent-${percent}`}
             defaultValue={percent}
-            onBlur={(event) => commit("percent", event.target.value)}
+            onBlur={(event) => commit(100, event.currentTarget)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();
@@ -59,7 +58,7 @@ export function PlannerPowerField({
             step={1}
             key={`watts-${watts}`}
             defaultValue={watts}
-            onBlur={(event) => commit("watts", event.target.value)}
+            onBlur={(event) => commit(ftp, event.currentTarget)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();

@@ -17,18 +17,23 @@ export function assertAutoCdaConfig(cfg: AutoCdaConfig): void {
   }
 
   steps.forEach((step, i) => {
-    const last = i === steps.length - 1;
-    if (last && step.upToMps !== undefined) {
-      throw new Error(
-        `AutoCdaConfig: step ${i} is last and must have no upToMps (it is open-ended)`,
-      );
+    if (!Object.hasOwn(CDA_BY_POSITION, step.position)) {
+      throw new Error(`Select a valid position for step ${i}.`);
     }
-    if (!last && !(typeof step.upToMps === "number" && step.upToMps > 0)) {
+    const bound = step.upToMps;
+    if (i === steps.length - 1) {
+      if (bound !== undefined) {
+        throw new Error(
+          `AutoCdaConfig: step ${i} is last and must have no upToMps (it is open-ended)`,
+        );
+      }
+      return;
+    }
+    if (bound == null || !Number.isFinite(bound) || bound <= 0) {
       throw new Error(`AutoCdaConfig: step ${i} needs upToMps > 0`);
     }
-    const previous = i > 0 ? steps[i - 1].upToMps : undefined;
-    const bound = step.upToMps ?? Infinity;
-    if (!last && previous !== undefined && bound <= previous) {
+    const previous = steps[i - 1]?.upToMps;
+    if (previous !== undefined && bound <= previous) {
       throw new Error(
         `AutoCdaConfig: step ${i} upToMps must be greater than step ${i - 1}`,
       );

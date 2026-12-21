@@ -26,7 +26,11 @@ export function deriveGrades(
       return undefined;
     }
     const travel = distHi - distLo;
-    if (travel < MIN_TRAVEL_M) {
+    if (
+      !Number.isFinite(travel) ||
+      !Number.isFinite(altHi - altLo) ||
+      travel < MIN_TRAVEL_M
+    ) {
       return undefined;
     }
     return (100 * (altHi - altLo)) / travel;

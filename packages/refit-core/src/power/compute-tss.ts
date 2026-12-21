@@ -4,8 +4,16 @@ export function computeTss(
   normalizedPower: number,
   ftp: number,
 ): number {
-  if (ftp <= 0 || durationSec <= 0) {
+  if (
+    ftp <= 0 ||
+    durationSec <= 0 ||
+    normalizedPower < 0 ||
+    ![ftp, durationSec, normalizedPower].every(Number.isFinite)
+  ) {
     return 0;
   }
-  return Math.round((durationSec * (normalizedPower / ftp) ** 2) / 36);
+  const tss = Math.round(
+    (durationSec * normalizedPower ** 2) / (36 * ftp ** 2),
+  );
+  return Number.isFinite(tss) ? tss : 0;
 }

@@ -22,6 +22,13 @@ export function stepToZwo(step: WorkoutStep): string {
   } else {
     open = `<SteadyState Duration="${step.seconds}" Power="${power(step.from)}"`;
   }
+  if (step.cadence != null) {
+    const { min, max } = step.cadence;
+    open += ` Cadence="${Math.round((min + max) / 2)}"`;
+    if (min !== max) {
+      open += ` CadenceLow="${min}" CadenceHigh="${max}"`;
+    }
+  }
   const note = step.note?.trim() ?? "";
   if (note === "") {
     return `    ${open}/>`;

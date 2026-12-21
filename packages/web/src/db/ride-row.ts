@@ -6,6 +6,7 @@ export interface RideRow {
   title?: string;
   createdAt: number;
   durationSec: number;
+  timerSec?: number;
   distanceM: number;
   avgPower?: number;
   normalizedPower?: number;
